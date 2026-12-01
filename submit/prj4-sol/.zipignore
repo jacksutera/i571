@@ -1,0 +1,9 @@
+*~
+*.zip
+*/prj4-tests.pro
+*/prj2-lang-tests.pro
+*.gitignore
+*.zipignore
+
+
+
