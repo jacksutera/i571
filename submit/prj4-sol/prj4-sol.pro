@@ -45,7 +45,13 @@ procedures.
 % *Restriction*: must be implements using recursion.  Cannot use any
 % built-ins other than arithmetic primitives.
 %
-divisible_int1(_Ints, _Divisors, _Int) :- 'TODO'.
+divisible_int1([X|Xs], Divisors, Int) :- 
+	( divisible_by(X, Divisors) ->
+		Int = X
+		; divisible_int1(Xs, Divisors, Int) ).
+
+divisible_by(X, [D|_]) :- N mod D =:= 0.
+divisible_by(X, [_|Ds]) :- divisible_by(X, Ds).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%% divisible_int2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -59,7 +65,8 @@ divisible_int1(_Ints, _Divisors, _Int) :- 'TODO'.
 %
 % *Hint*: use Prolog builtins.
 %
-divisible_int2(_Ints, _Divisors, _Int) :- 'TODO'.
+divisible_int2(Ints, Divisors, Int) :- 
+	member(Int, Ints), member(D, Divisors), Int mod D =:= 0.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% lt_pairs/2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -69,7 +76,12 @@ divisible_int2(_Ints, _Divisors, _Int) :- 'TODO'.
 % lt_pairs(Ints, Pairs): Pairs matches a list of pairs (N1, N2) such that
 % N1 and N2 are consecutive elements in integer list Ints and N1 < N2.
 %
-lt_pairs(_Ints, _Pairs) :- 'TODO'.
+lt_pairs([], []).
+lt_pairs([_], []).
+lt_pairs([X, Y|Tail], [(X, Y)|Ptail]) :- 
+	X < Y, lt_pairs([Y|Tail], Ptail).
+lt_pairs([X, Y|Tail], Pairs) :-
+	X >= Y, lt_pairs([Y|Tail], Pairs).
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%% mid_element/2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -82,7 +94,8 @@ lt_pairs(_Ints, _Pairs) :- 'TODO'.
 % *Restriction*: cannot directly use recursion, must be implemented
 %                using only built-in Prolog procedures.
 %
-mid_element(_List, _Mid) :- 'TODO'.
+mid_element(List, Mid) :- 
+	append(L, [Mid|R], List), length(L, N), length(R, N).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%% graph_path/1 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -96,7 +109,22 @@ mid_element(_List, _Mid) :- 'TODO'.
 % ToNode in graph Graph.  The first element of Path must be
 % FromNode and the last element of Path must be ToNode.
 %
-graph_path(_FromNode, _ToNode, _Graph, _Path) :- 'TODO'.
+graph_path(FromNode, ToNode, Graph, Path) :- 
+	walk_graph(FromNode, ToNode, Graph, [From], Path).
+
+walk_graph(T, T, G, V, V).
+walk_graph(C, T, G, V, P) :-
+	C \= T,
+	member((C, Next), Graph),
+	not_member(Next, V),
+	append(V, [Next], V2),
+	walk(Next, T, G, V2, P).
+
+not_member(_, []).
+not_member(X, [Y|Ys]) :-
+	X \= Y,
+	not_member(X, Ys).
+
 				 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%% sub_list/3 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -108,7 +136,7 @@ graph_path(_FromNode, _ToNode, _Graph, _Path) :- 'TODO'.
 % *Restriction*: Must be implemented using a single rule without any
 % auxiliary procedures.
 %
-sub_list(_List, _N, _SubList) :- 'TODO'.
+sub_list(List, N, SubList) :- length(SubList, N), append(Something, Match, List), append(SubList, Other, Match).
 
 	   
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%% sub_seq/3 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -118,7 +146,12 @@ sub_list(_List, _N, _SubList) :- 'TODO'.
 % sub_seq(List, N, SubSeq): SubList is a sub-sequence (not necessarily
 % consecutive) of List having length N.
 %
-sub_seq(_List, _N, _SubSeq) :- 'TODO'.
+sub_seq(_, 0, []).
+sub_seq([X|Xs], N, [X|Ys]):-
+	N>0, Nm1 is N-1, sub_seq(Xs, N1, Ys).
+sub_seq([_|Xs], N, Ys) :-
+	N>0,
+	sub_seq(Xs, N, Ys).
 
   
-'TODO':-fail.  %remove this when done
+% 'TODO':-fail.  %remove this when done
