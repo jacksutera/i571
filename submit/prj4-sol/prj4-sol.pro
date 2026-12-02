@@ -50,7 +50,7 @@ divisible_int1([X|Xs], Divisors, Int) :-
 		Int = X
 		; divisible_int1(Xs, Divisors, Int) ).
 
-divisible_by(X, [D|_]) :- N mod D =:= 0.
+divisible_by(X, [D|_]) :- X mod D =:= 0.
 divisible_by(X, [_|Ds]) :- divisible_by(X, Ds).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%% divisible_int2 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -110,15 +110,15 @@ mid_element(List, Mid) :-
 % FromNode and the last element of Path must be ToNode.
 %
 graph_path(FromNode, ToNode, Graph, Path) :- 
-	walk_graph(FromNode, ToNode, Graph, [From], Path).
+	walk_graph(FromNode, ToNode, Graph, [FromNode], Path).
 
 walk_graph(T, T, G, V, V).
 walk_graph(C, T, G, V, P) :-
 	C \= T,
-	member((C, Next), Graph),
+	member((C, Next), G),
 	not_member(Next, V),
 	append(V, [Next], V2),
-	walk(Next, T, G, V2, P).
+	walk_graph(Next, T, G, V2, P).
 
 not_member(_, []).
 not_member(X, [Y|Ys]) :-
@@ -148,7 +148,7 @@ sub_list(List, N, SubList) :- length(SubList, N), append(Something, Match, List)
 %
 sub_seq(_, 0, []).
 sub_seq([X|Xs], N, [X|Ys]):-
-	N>0, Nm1 is N-1, sub_seq(Xs, N1, Ys).
+	N>0, Nm1 is N-1, sub_seq(Xs, Nm1, Ys).
 sub_seq([_|Xs], N, Ys) :-
 	N>0,
 	sub_seq(Xs, N, Ys).
