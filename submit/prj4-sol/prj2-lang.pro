@@ -221,8 +221,6 @@ expr(E) --> logical_expr(E).
 % expr(E) --> arith_factor(E).
 
 % temporary placeholders
-%let_expr(_E) --> ['TODO'].
-%logical_expr(_E) --> ['TODO'].
 
 lambda_expr(lambda(Ids, E)) -->
     [ tok(lambda, _), tok('(', _) ], id_list(Ids), [ tok(')', _) ], expr(E).

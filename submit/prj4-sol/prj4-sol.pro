@@ -154,4 +154,3 @@ sub_seq([_|Xs], N, Ys) :-
 	sub_seq(Xs, N, Ys).
 
   
-% 'TODO':-fail.  %remove this when done
