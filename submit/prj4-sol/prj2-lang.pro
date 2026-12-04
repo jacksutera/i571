@@ -99,7 +99,95 @@ if_expr
   : 'if' expr 'then' expr 'else' expr
   ;
 
-TODO: add remaining grammar rules
+let_expr
+  : let_kind defs 'in' expr
+  ;
+let_kind
+  : 'let'
+  | 'let*'
+  | 'letrec'
+  ;
+defs
+  : def defs_rest
+  ;
+defs_rest
+  : def defs_rest
+  | #empty
+  ;
+def
+  : ID '=' expr
+  ;
+logical_expr
+  : not_expr logical_rest
+  ;
+logical_rest
+  : logical_op not_expr logical_rest
+  | #empty
+  ;
+logical_op
+  : '&&'
+  | '||'
+  ;
+not_expr
+  : '!' not_expr
+  | rel_expr
+  ;
+rel_expr
+  : arith_expr rel_tail
+  ;
+rel_tail
+  : rel_op arith_expr
+  | #empty
+  ;
+rel_op
+  : '<'
+  | '<='
+  | '>'
+  | '>='
+  | '=='
+  | '!='
+  ;
+arith_expr
+  : arith_term arith_rest
+  ;
+arith_rest
+  : add_op arith_term arith_rest
+  | #empty
+  ;
+add_op
+  : '+'
+  | '-'
+  ;
+arith_term
+  : arith_factor arith_term_rest
+  ;
+arith_term_rest
+  : mul_op arith_factor arith_term_rest
+  | #empty
+  ;
+mul_op
+  : '*'
+  | '/'
+  | '%'
+  ;
+arith_factor
+  : '-' arith_factor
+  | ID maybe_call
+  | INT
+  | '(' expr ')'
+  ;
+maybe_call
+  : '(' expr_list ')'
+  | #empty
+  ;
+expr_list
+  : expr expr_list1
+  | #empty
+  ;
+expr_list1
+  : ',' expr expr_list1
+  | #empty
+  ;
 
 */
 
@@ -133,8 +221,8 @@ expr(E) --> logical_expr(E).
 % expr(E) --> arith_factor(E).
 
 % temporary placeholders
-let_expr(_E) --> ['TODO'].
-logical_expr(_E) --> ['TODO'].
+%let_expr(_E) --> ['TODO'].
+%logical_expr(_E) --> ['TODO'].
 
 lambda_expr(lambda(Ids, E)) -->
     [ tok(lambda, _), tok('(', _) ], id_list(Ids), [ tok(')', _) ], expr(E).
@@ -153,7 +241,107 @@ if_expr(if(Cond, Then, Else)) -->
     [ tok(then, _) ], expr(Then),
     [ tok(else, _) ], expr(Else).
 
-% TODO: add remaining DCG rules
+let_expr(let(Kind, Defs, E)) -->
+    let_kind(Kind), defs(Defs), [ tok(in, _) ], expr(E).
+
+let_kind(parallel) --> [ tok(let, _) ].
+let_kind(sequential) --> [ tok('let*', _) ].
+let_kind(recursive) --> [ tok(letrec, _) ].
+
+defs([D|Ds]) --> def(D), defs_rest(Ds).
+defs_rest([D|Ds]) --> def(D), defs_rest(Ds).
+defs_rest([]) --> [].
+
+def(def(Id, E)) -->
+    [ tok(id, IdStr), tok('=', _) ],
+    { atom_string(Id, IdStr) },
+    expr(E).
+
+logical_expr(E) --> not_expr(N), logical_rest(N, E).
+
+logical_rest(Left, E) -->
+    [ tok('&&', _) ], not_expr(Right),
+    { Next = if(Left, if(Right, int(1), int(0)), int(0)) },
+    logical_rest(Next, E).
+logical_rest(Left, E) -->
+    [ tok('||', _) ], not_expr(Right),
+    { Next = if(Left, int(1), if(Right, int(1), int(0))) },
+    logical_rest(Next, E).
+logical_rest(E, E) --> [].
+
+not_expr(if(Inner, int(0), int(1))) -->
+    [ tok('!', _) ], not_expr(Inner).
+not_expr(E) --> rel_expr(E).
+
+rel_expr(E) --> arith_expr(Left), rel_tail(Left, E).
+
+rel_tail(Left, op2('<', Left, Right)) -->
+    [ tok('<', _) ], arith_expr(Right).
+rel_tail(Left,
+        if(op2('<', Left, Right), int(1),
+           if(op2('==', Left, Right), int(1), int(0)))) -->
+    [ tok('<=', _) ], arith_expr(Right).
+rel_tail(Left, op2('<', Right, Left)) -->
+    [ tok('>', _) ], arith_expr(Right).
+rel_tail(Left,
+        if(op2('<', Right, Left), int(1),
+           if(op2('==', Right, Left), int(1), int(0)))) -->
+    [ tok('>=', _) ], arith_expr(Right).
+rel_tail(Left, op2('==', Left, Right)) -->
+    [ tok('==', _) ], arith_expr(Right).
+rel_tail(Left, if(op2('==', Left, Right), int(0), int(1))) -->
+    [ tok('!=', _) ], arith_expr(Right).
+rel_tail(E, E) --> [].
+
+arith_expr(E) --> arith_term(T), arith_rest(T, E).
+
+arith_rest(Left, E) -->
+    [ tok('+', _) ], arith_term(Right),
+    { Next = op2('+', Left, Right) },
+    arith_rest(Next, E).
+arith_rest(Left, E) -->
+    [ tok('-', _) ], arith_term(Right),
+    { Next = op2('-', Left, Right) },
+    arith_rest(Next, E).
+arith_rest(E, E) --> [].
+
+arith_term(E) --> arith_factor(F), arith_term_rest(F, E).
+
+arith_term_rest(Left, E) -->
+    [ tok('*', _) ], arith_factor(Right),
+    { Next = op2('*', Left, Right) },
+    arith_term_rest(Next, E).
+arith_term_rest(Left, E) -->
+    [ tok('/', _) ], arith_factor(Right),
+    { Next = op2('/', Left, Right) },
+    arith_term_rest(Next, E).
+arith_term_rest(Left, E) -->
+    [ tok('%', _) ], arith_factor(Right),
+    { Next = op2('%', Left, Right) },
+    arith_term_rest(Next, E).
+arith_term_rest(E, E) --> [].
+
+arith_factor(op2('-', int(0), F)) -->
+    [ tok('-', _) ], arith_factor(F).
+arith_factor(E) -->
+    [ tok(id, IdStr) ],
+    { atom_string(Id, IdStr) },
+    maybe_call(Id, E).
+arith_factor(int(N)) -->
+    [ tok(int, Lexeme) ],
+    { number_string(N, Lexeme) }.
+arith_factor(E) -->
+    [ tok('(', _) ], expr(E), [ tok(')', _) ].
+
+maybe_call(Id, app(Id, Args)) -->
+    [ tok('(', _) ], expr_list(Args), [ tok(')', _) ].
+maybe_call(Id, id(Id)) --> [].
+
+expr_list([E|Es]) --> expr(E), expr_list1(Es).
+expr_list([]) --> [].
+expr_list1([E|Es]) -->
+    [ tok(',', _) ], expr(E), expr_list1(Es).
+expr_list1([]) --> [].
 
 
 /**************************** Evaluator ********************************/
